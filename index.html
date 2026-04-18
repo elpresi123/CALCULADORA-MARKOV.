@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cadena de Markov</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f7fa;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+h2 {
+    text-align: center;
+}
+
+.section {
+    margin-bottom: 20px;
+}
+
+label {
+    font-weight: bold;
+}
+
+input {
+    padding: 8px;
+    margin-top: 5px;
+    width: 100%;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+table {
+    border-collapse: collapse;
+    margin-top: 10px;
+    width: 100%;
+}
+
+td {
+    border: 1px solid #ccc;
+    padding: 5px;
+}
+
+td input {
+    width: 100%;
+    border: none;
+    text-align: center;
+}
+
+button {
+    background: #007BFF;
+    color: white;
+    border: none;
+    padding: 12px;
+    width: 100%;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #0056b3;
+}
+
+.resultado {
+    background: #f1f1f1;
+    padding: 10px;
+    border-radius: 5px;
+    margin-top: 10px;
+}
+
+.resultado table {
+    margin-top: 10px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h2>Cadena de Markov</h2>
+
+<div class="section">
+    <label>Número de estados:</label>
+    <input type="number" id="n" onchange="crearMatriz()">
+</div>
+
+<div class="section">
+    <label>Vector inicial:</label>
+    <input type="text" id="vector" placeholder="Ej: 1 0 0">
+</div>
+
+<div class="section">
+    <label>Matriz de transición:</label>
+    <table id="tabla"></table>
+</div>
+
+<div class="section">
+    <label>Número de transiciones:</label>
+    <input type="number" id="pasos">
+</div>
+
+<button onclick="calcular()">Ejecutar</button>
+
+<div class="resultado" id="resultado"></div>
+
+</div>
+
+<script>
+function crearMatriz() {
+    let n = parseInt(document.getElementById("n").value);
+    let tabla = document.getElementById("tabla");
+    tabla.innerHTML = "";
+
+    for (let i = 0; i < n; i++) {
+        let fila = document.createElement("tr");
+        for (let j = 0; j < n; j++) {
+            let celda = document.createElement("td");
+            let input = document.createElement("input");
+            input.type = "number";
+            input.step = "any";
+            celda.appendChild(input);
+            fila.appendChild(celda);
+        }
+        tabla.appendChild(fila);
+    }
+}
+
+function obtenerMatriz() {
+    let tabla = document.getElementById("tabla");
+    let matriz = [];
+
+    for (let i = 0; i < tabla.rows.length; i++) {
+        let fila = [];
+        for (let j = 0; j < tabla.rows[i].cells.length; j++) {
+            let val = parseFloat(tabla.rows[i].cells[j].children[0].value);
+            fila.push(val);
+        }
+        matriz.push(fila);
+    }
+    return matriz;
+}
+
+function parseVector(texto) {
+    return texto.split(" ").map(Number);
+}
+
+function multiplicarVectorMatriz(v, M) {
+    let res = new Array(M.length).fill(0);
+    for (let j = 0; j < M.length; j++) {
+        for (let i = 0; i < v.length; i++) {
+            res[j] += v[i] * M[i][j];
+        }
+    }
+    return res;
+}
+
+function multiplicarMatrices(A, B) {
+    let n = A.length;
+    let R = Array.from({length: n}, () => Array(n).fill(0));
+
+    for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+            for (let k = 0; k < n; k++) {
+                R[i][j] += A[i][k] * B[k][j];
+            }
+        }
+    }
+    return R;
+}
+
+function potenciaMatriz(M, n) {
+    let R = M;
+    for (let i = 1; i < n; i++) {
+        R = multiplicarMatrices(R, M);
+    }
+    return R;
+}
+
+function estadoEstable(M) {
+    let n = M.length;
+    let pi = Array(n).fill(1/n);
+
+    for (let i = 0; i < 100; i++) {
+        pi = multiplicarVectorMatriz(pi, M);
+    }
+    return pi;
+}
+
+function calcular() {
+    let vector = parseVector(document.getElementById("vector").value);
+    let M = obtenerMatriz();
+    let pasos = parseInt(document.getElementById("pasos").value);
+
+    let Pn = potenciaMatriz(M, pasos);
+    let probAbs = multiplicarVectorMatriz(vector, Pn);
+    let pi = estadoEstable(M);
+    let retorno = pi.map(x => 1/x);
+
+    let html = "<h3>Resultados</h3>";
+
+    html += "<b>Probabilidad absoluta:</b><br>" + probAbs.join(", ") + "<br><br>";
+
+    html += "<b>Estado estable:</b><br>" + pi.join(", ") + "<br><br>";
+
+    html += "<b>Tiempo de recurrencia:</b><br>" + retorno.join(", ");
+
+    document.getElementById("resultado").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
